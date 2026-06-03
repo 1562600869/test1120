@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>宠物医院门诊管理系统</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; background: #f0f4f8; color: #333; min-height: 100vh; }
+.header { background: linear-gradient(135deg, #2c7a7b, #38a169); color: #fff; padding: 20px 32px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
+.header h1 { font-size: 22px; font-weight: 600; }
+.header .date-info { font-size: 14px; opacity: .9; }
+.container { max-width: 1200px; margin: 0 auto; padding: 20px 16px; }
+.tabs { display: flex; gap: 4px; background: #fff; border-radius: 10px; padding: 4px; box-shadow: 0 1px 4px rgba(0,0,0,.08); margin-bottom: 20px; flex-wrap: wrap; }
+.tab-btn { flex: 1; min-width: 120px; padding: 10px 16px; border: none; background: transparent; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 500; color: #666; transition: all .2s; }
+.tab-btn:hover { background: #e6fffa; color: #2c7a7b; }
+.tab-btn.active { background: #2c7a7b; color: #fff; box-shadow: 0 2px 6px rgba(44,122,123,.3); }
+.panel { display: none; }
+.panel.active { display: block; }
+.card { background: #fff; border-radius: 10px; padding: 20px; margin-bottom: 16px; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
+.card h2 { font-size: 16px; color: #2c7a7b; margin-bottom: 16px; padding-bottom: 10px; border-bottom: 2px solid #e6fffa; }
+.form-row { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; align-items: flex-end; }
+.form-group { display: flex; flex-direction: column; gap: 4px; min-width: 140px; flex: 1; }
+.form-group label { font-size: 12px; color: #888; font-weight: 500; }
+.form-group input, .form-group select, .form-group textarea { padding: 8px 12px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 14px; outline: none; transition: border .2s; }
+.form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: #2c7a7b; box-shadow: 0 0 0 3px rgba(44,122,123,.1); }
+.form-group textarea { resize: vertical; min-height: 60px; }
+.btn { padding: 8px 20px; border: none; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: 500; transition: all .2s; }
+.btn-primary { background: #2c7a7b; color: #fff; }
+.btn-primary:hover { background: #285e61; }
+.btn-success { background: #38a169; color: #fff; }
+.btn-success:hover { background: #276749; }
+.btn-warning { background: #d69e2e; color: #fff; }
+.btn-warning:hover { background: #b7791f; }
+.btn-danger { background: #e53e3e; color: #fff; }
+.btn-danger:hover { background: #c53030; }
+.btn-sm { padding: 4px 12px; font-size: 12px; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+thead th { background: #f7fafc; padding: 10px 8px; text-align: left; font-weight: 600; color: #4a5568; border-bottom: 2px solid #e2e8f0; white-space: nowrap; }
+tbody td { padding: 10px 8px; border-bottom: 1px solid #e2e8f0; vertical-align: middle; }
+tbody tr:hover { background: #f0fff4; }
+.badge { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 12px; font-weight: 500; }
+.badge-pending { background: #fefcbf; color: #975a16; }
+.badge-consulting { background: #bee3f8; color: #2a4365; }
+.badge-completed { background: #c6f6d5; color: #276749; }
+.badge-cancelled { background: #fed7d7; color: #9b2c2c; }
+.actions-cell { display: flex; gap: 4px; flex-wrap: wrap; }
+.modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,.4); z-index: 1000; justify-content: center; align-items: center; }
+.modal-overlay.show { display: flex; }
+.modal { background: #fff; border-radius: 12px; padding: 24px; width: 90%; max-width: 520px; max-height: 85vh; overflow-y: auto; box-shadow: 0 10px 40px rgba(0,0,0,.2); }
+.modal h3 { color: #2c7a7b; margin-bottom: 16px; font-size: 18px; }
+.modal .form-row { flex-direction: column; }
+.modal .form-group { min-width: 100%; }
+.modal-btns { display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px; }
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+.stat-card { background: linear-gradient(135deg, #e6fffa, #c6f6d5); border-radius: 10px; padding: 16px; text-align: center; }
+.stat-card .species { font-size: 20px; font-weight: 600; color: #2c7a7b; }
+.stat-card .count { font-size: 36px; font-weight: 700; color: #276749; margin: 4px 0; }
+.stat-card .label { font-size: 12px; color: #718096; }
+.empty-state { text-align: center; padding: 40px; color: #a0aec0; font-size: 14px; }
+.month-picker { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+.month-picker input[type="month"] { padding: 6px 12px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 14px; }
+.detail-row { display: flex; gap: 8px; margin-bottom: 8px; font-size: 13px; }
+.detail-row .detail-label { color: #888; min-width: 70px; flex-shrink: 0; }
+.detail-row .detail-value { color: #333; }
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>🐾 宠物医院门诊管理系统</h1>
+  <div class="date-info" id="headerDate"></div>
+</div>
+<div class="container">
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="today">今日预约</button>
+    <button class="tab-btn" data-tab="owners">主人与宠物</button>
+    <button class="tab-btn" data-tab="appointments">预约管理</button>
+    <button class="tab-btn" data-tab="records">病历查询</button>
+    <button class="tab-btn" data-tab="stats">统计</button>
+  </div>
+
+  <!-- 今日预约 -->
+  <div class="panel active" id="panel-today">
+    <div class="card">
+      <h2>📋 今日预约列表</h2>
+      <div id="todayList"></div>
+    </div>
+  </div>
+
+  <!-- 主人与宠物 -->
+  <div class="panel" id="panel-owners">
+    <div class="card">
+      <h2>➕ 新增主人</h2>
+      <div class="form-row">
+        <div class="form-group"><label>姓名</label><input id="ownerName" placeholder="主人姓名"></div>
+        <div class="form-group"><label>手机号</label><input id="ownerPhone" placeholder="手机号码"></div>
+        <div class="form-group" style="flex:0"><label>&nbsp;</label><button class="btn btn-primary" onclick="createOwner()">添加主人</button></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>➕ 新增宠物</h2>
+      <div class="form-row">
+        <div class="form-group"><label>主人</label><select id="petOwner"><option value="">选择主人</option></select></div>
+        <div class="form-group"><label>宠物名</label><input id="petName" placeholder="宠物名称"></div>
+        <div class="form-group"><label>品种</label><input id="petBreed" placeholder="如：金毛、英短"></div>
+        <div class="form-group"><label>种类</label><select id="petSpecies"><option value="">选择种类</option><option value="狗">狗</option><option value="猫">猫</option><option value="兔">兔</option><option value="鸟">鸟</option><option value="其他">其他</option></select></div>
+        <div class="form-group"><label>出生年份</label><input id="petBirthYear" type="number" placeholder="如：2022"></div>
+        <div class="form-group" style="flex:0"><label>&nbsp;</label><button class="btn btn-primary" onclick="createPet()">添加宠物</button></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>📋 主人与宠物列表</h2>
+      <div id="ownerPetList"></div>
+    </div>
+  </div>
+
+  <!-- 预约管理 -->
+  <div class="panel" id="panel-appointments">
+    <div class="card">
+      <h2>➕ 新增预约</h2>
+      <div class="form-row">
+        <div class="form-group"><label>主人</label><select id="apptOwner"><option value="">选择主人</option></select></div>
+        <div class="form-group"><label>宠物</label><select id="apptPet"><option value="">先选择主人</option></select></div>
+        <div class="form-group"><label>预约时间</label><input id="apptTime" type="datetime-local"></div>
+        <div class="form-group" style="flex:2"><label>症状描述</label><input id="apptSymptoms" placeholder="症状描述"></div>
+        <div class="form-group" style="flex:0"><label>&nbsp;</label><button class="btn btn-primary" onclick="createAppointment()">创建预约</button></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>📋 全部预约</h2>
+      <div id="appointmentList"></div>
+    </div>
+  </div>
+
+  <!-- 病历查询 -->
+  <div class="panel" id="panel-records">
+    <div class="card">
+      <h2>📋 病历记录</h2>
+      <div id="recordList"></div>
+    </div>
+  </div>
+
+  <!-- 统计 -->
+  <div class="panel" id="panel-stats">
+    <div class="card">
+      <h2>📊 本月就诊统计</h2>
+      <div class="month-picker">
+        <label>选择月份：</label>
+        <input type="month" id="statsMonth">
+        <button class="btn btn-primary btn-sm" onclick="loadMonthlyStats()">查询</button>
+      </div>
+      <div id="monthlyStats"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 录入病历弹窗 -->
+<div class="modal-overlay" id="recordModal">
+  <div class="modal">
+    <h3>📝 录入病历</h3>
+    <input type="hidden" id="recordApptId">
+    <div id="recordApptInfo" style="margin-bottom:12px;font-size:13px;color:#666"></div>
+    <div class="form-row">
+      <div class="form-group"><label>诊断结果 *</label><textarea id="recordDiagnosis" placeholder="诊断结果"></textarea></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>用药</label><textarea id="recordMedication" placeholder="用药处方"></textarea></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>医嘱</label><textarea id="recordAdvice" placeholder="医嘱建议"></textarea></div>
+    </div>
+    <div class="modal-btns">
+      <button class="btn" onclick="closeRecordModal()" style="background:#e2e8f0;color:#4a5568;">取消</button>
+      <button class="btn btn-success" onclick="submitRecord()">提交病历</button>
+    </div>
+  </div>
+</div>
+
+<!-- 病历详情弹窗 -->
+<div class="modal-overlay" id="recordDetailModal">
+  <div class="modal">
+    <h3>📄 病历详情</h3>
+    <div id="recordDetailContent"></div>
+    <div class="modal-btns">
+      <button class="btn" onclick="closeRecordDetailModal()" style="background:#e2e8f0;color:#4a5568;">关闭</button>
+    </div>
+  </div>
+</div>
+
+<script src="/app.js"></script>
+</body>
+</html>
